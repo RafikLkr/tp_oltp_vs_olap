@@ -1,0 +1,21 @@
+# Environnement local (contient les mots de passe)
+.env
+
+# Claude Code
+.claude/
+
+# Données CSV (plusieurs Go, ne pas versionner)
+data/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp

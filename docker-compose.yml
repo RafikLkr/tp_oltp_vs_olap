@@ -1,0 +1,61 @@
+version: "3.9"
+
+# TP Comparaison PostgreSQL (OLTP) vs ClickHouse (OLAP)
+# 50 millions de lignes – données de ventes retail 2020-2025
+
+services:
+
+  # ──────────────────────────────────────────────
+  # PostgreSQL – base transactionnelle (OLTP)
+  # ──────────────────────────────────────────────
+  postgres:
+    image: postgres:16
+    container_name: tp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin123}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./data:/data                          # dossier partagé export/import CSV
+      - ./sql:/docker-entrypoint-initdb.d     # scripts exécutés au premier démarrage (optionnel)
+    shm_size: "512mb"                         # shared memory pour les tris / hash joins
+    command: >
+      postgres
+        -c max_connections=200
+        -c shared_buffers=512MB
+        -c work_mem=64MB
+        -c maintenance_work_mem=512MB
+        -c checkpoint_completion_target=0.9
+        -c wal_buffers=16MB
+
+  # ──────────────────────────────────────────────
+  # ClickHouse – base analytique (OLAP)
+  # ──────────────────────────────────────────────
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: tp_clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-admin}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-admin123}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-default}
+    ports:
+      - "8123:8123"   # HTTP interface (curl, DBeaver, Grafana…)
+      - "9000:9000"   # Native TCP interface (clickhouse-client)
+    volumes:
+      - ch_data:/var/lib/clickhouse
+      - ./data:/data  # dossier partagé export/import CSV
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+volumes:
+  pg_data:
+    driver: local
+  ch_data:
+    driver: local
